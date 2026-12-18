@@ -1,42 +1,86 @@
 # Illimité
 
-**Illimité** is a modern, full-stack e-commerce platform curated for contemporary home styling, objects, and furnishings. Built with **Angular 20**, **Express 5**, and **Firebase**, it delivers an end-to-end shopping experience from catalog discovery and cart synchronization to secure checkout, order tracking, and admin management.
+![Angular](https://img.shields.io/badge/Angular-20-DD0031?style=flat-square&logo=angular&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5.x-000000?style=flat-square&logo=express&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-Firestore%20%7C%20Auth%20%7C%20Storage-FFCA28?style=flat-square&logo=firebase&logoColor=black)
+![Hosted on Firebase & Render](https://img.shields.io/badge/Live-Firebase%20%2B%20Render-4285F4?style=flat-square)
 
-## Live Deployment
-
-- **Frontend (Firebase Hosting):** https://illimite-ec139.web.app
-- **Backend API (Render):** https://illimite.onrender.com/api/health
-
-> **Note:** The backend is hosted on Render's free tier, so the first request after 15 minutes of inactivity may take ~30–50 seconds to cold-start.
+**Illimité** is a full-stack e-commerce platform curated for modern home styling, objects, and furnishings. Designed with a reactive **Angular 20** frontend and a **Node.js / Express 5** REST API backed by **Google Cloud Firestore**, **Firebase Authentication**, and **Cloud Storage**, it delivers a complete end-to-end shopping experience—from catalog discovery and real-time cart synchronization to transactional checkout, order tracking, and role-protected admin operations.
 
 ---
 
-## Key Features
+## Live Demo
 
-- **Product Catalog & Discovery:** Browse curated categories, search and filter products, and view rich product detail pages with image galleries and customer comments.
-- **Cart & Wishlist:** Persistent shopping cart and wishlist support, with backend cart synchronization for authenticated users.
-- **Authentication & Role-Based Access:** Firebase Authentication with route guards (`authGuard` and `adminGuard`) protecting user and admin workflows.
-- **Checkout & Order Tracking:** End-to-end checkout flow with order confirmation, order history, and detailed order status tracking (`paid`, `shipped`, `delivered`).
-- **Admin Dashboard:** Protected admin interface for managing products, image uploads (Cloud Storage), and order fulfillment statuses.
+- **Web Application (Firebase Hosting):** https://illimite-ec139.web.app
+- **Backend API Health Check (Render):** https://illimite.onrender.com/api/health
+
+> **Cold-Start Note:** The Express backend runs on Render's free tier, which spins down after 15 minutes of inactivity. The initial API request after an idle period may take ~30–50 seconds to wake the instance.
 
 ---
 
-## Tech Stack
+## Table of Contents
 
-### Frontend (`illimite-client`)
-- **Framework:** Angular 20 (Signals, `computed()`, RxJS)
-- **UI & Styling:** Angular Material 20, Angular CDK, custom responsive CSS
-- **Firebase Integration:** `@angular/fire` & `firebase` Client SDK (Auth, Firestore)
+- [System Architecture](#system-architecture)
+- [Core Features](#core-features)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [REST API Reference](#rest-api-reference)
+- [Firestore Data Schema](#firestore-data-schema)
+- [Frontend Routes & Access Control](#frontend-routes--access-control)
+- [Local Development Setup](#local-development-setup)
+- [Production Deployment](#production-deployment)
 
-### Backend (`illimite-server`)
-- **Runtime & Framework:** Node.js, Express 5
-- **Firebase Integration:** `firebase-admin` (Auth token verification, Firestore, Cloud Storage)
-- **Utilities & Middleware:** `multer` (file uploads), `cors`, `dotenv`, `uuid`
+---
 
-### Database & Hosting
-- **Database:** Google Cloud Firestore
-- **Asset Storage:** Google Cloud Storage
-- **Hosting:** Firebase Hosting (frontend) & Render Web Service (backend)
+## System Architecture
+
+```mermaid
+flowchart LR
+    User["Browser / Angular 20 SPA\n(Firebase Hosting)"]
+    Auth["Firebase Authentication\n(ID Tokens)"]
+    API["Express 5 REST API\n(Render Web Service)"]
+    Firestore["Cloud Firestore\n(Products, Carts, Orders, Users)"]
+    Storage["Cloud Storage\n(Product Images)"]
+
+    User -- "Sign In / Sign Up" --> Auth
+    User -- "HTTPS + Bearer ID Token" --> API
+    API -- "Verify Token (Firebase Admin)" --> Auth
+    API -- "Transactional Reads/Writes" --> Firestore
+    API -- "Multer Image Uploads" --> Storage
+    User -- "Public Asset Delivery" --> Storage
+```
+
+1. **Client-Side State & Rendering:** Angular 20 manages reactive UI state using Signals, `computed()` values, and RxJS streams, paired with Angular Material 20 components and custom CSS.
+2. **Stateless Token Security:** Authenticated requests attach a Firebase ID token (`Authorization: Bearer <token>`), verified server-side via `verifyFirebaseToken` middleware using the Firebase Admin SDK.
+3. **Role-Based Admin Protection:** Admin endpoints enforce `requireAdmin`, checking the user's `role` field in Firestore (`users/{uid}`) before allowing catalog mutations, image uploads, or order status updates.
+4. **Transactional Inventory Integrity:** Order creation (`POST /api/orders`) runs inside a Firestore transaction to validate product availability and atomically update stock and order records.
+
+---
+
+## Core Features
+
+### Customer Experience
+- **Curated Catalog & Filtering:** Browse products across home decor categories, filter/search items in real time, and inspect high-resolution product detail pages (`/products/:slug`) with multi-image galleries.
+- **Wishlist & Persistent Cart:** Save favorite items to a wishlist and manage cart quantities (`/cart`) with server-side synchronization (`carts/{uid}`) for signed-in users.
+- **Customer Feedback:** Submit comments and inquiries via `/api/comments`.
+- **Checkout & Order Tracking:** Complete purchases through `/checkout`, receive an instant confirmation view (`/orders/:id/confirmation`), and track fulfillment states (`paid` → `shipped` → `delivered`) in `/orders` and `/orders/:id`.
+
+### Admin & Operations
+- **Admin Dashboard (`/admin`):** Protected by both `authGuard` and `adminGuard`.
+- **Catalog Management:** Create, update, and delete products (`POST/PATCH/DELETE /api/products`) with slug-based document IDs to prevent duplicate entries.
+- **Cloud Media Uploads:** Upload product images directly through Multer (`POST /api/upload/product-image`) into the Firebase Storage bucket.
+- **Order & Comment Moderation:** View all customer orders (`/api/admin/orders`), update fulfillment statuses (`/api/orders/:id/status`), and review customer comments (`/api/admin/comments`).
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | Angular 20, Angular Material 20, Angular CDK, TypeScript 5.9, RxJS 7.8, `@angular/fire` 20 |
+| **Backend** | Node.js, Express 5.2, Firebase Admin SDK 13.10, Multer 2.1, CORS, `dotenv`, `uuid` |
+| **Database & Auth** | Google Cloud Firestore, Firebase Authentication, Firestore & Storage Security Rules |
+| **Deployment** | Firebase Hosting (Frontend SPA + CDN), Render (Node.js Web Service) |
 
 ---
 
@@ -44,50 +88,103 @@
 
 ```text
 illimite/
-├── illimite-client/             # Angular 20 frontend application
+├── illimite-client/                 # Angular 20 Frontend Application
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── components/      # Page & UI components (Login, Cart, Checkout, Admin, etc.)
-│   │   │   ├── core/            # Route guards, interceptors, models, and core services
-│   │   │   ├── services/        # Product and comment API services
-│   │   │   ├── app.routes.ts    # Application route definitions
-│   │   │   ├── app.ts           # Root component
-│   │   │   └── app.html         # Root shell template
-│   │   └── environments/        # Dev & production environment configs
+│   │   │   ├── components/          # Feature & page components (Login, Register, Cart, Checkout, Orders, Admin, Wishlist, Profile)
+│   │   │   ├── core/                # Auth/Admin guards, HTTP interceptors, shared models, and core services
+│   │   │   ├── services/            # API product & comment data services
+│   │   │   ├── app.routes.ts        # Client-side routing configuration
+│   │   │   ├── app.ts               # Root shell logic
+│   │   │   └── app.html             # Root shell layout
+│   │   └── environments/            # Local (development) & production environment configs
 │   └── package.json
-├── illimite-server/             # Express 5 + Firebase Admin backend
-│   ├── config/                  # Firebase Admin SDK initialization
-│   ├── middleware/              # Firebase ID token verification middleware
-│   ├── routes/                  # Modular API routers (upload, cart)
-│   ├── services/                # Business logic services (cart)
-│   ├── utils/                   # Helper utilities (order ID generator)
-│   ├── server.js                # Express app entry point & core API endpoints
-│   ├── seed.js                  # Firestore database seeder
+├── illimite-server/                 # Express 5 + Firebase Admin Backend
+│   ├── config/
+│   │   └── firebase.js              # Firebase Admin initialization (env JSON or key file)
+│   ├── middleware/
+│   │   └── auth.js                  # Firebase ID token verification middleware
+│   ├── routes/
+│   │   ├── cart.js                  # Authenticated cart CRUD endpoints
+│   │   └── upload.js                # Multer + Firebase Storage image upload router
+│   ├── services/                    # Backend cart business logic
+│   ├── utils/                       # Order ID generator and helpers
+│   ├── server.js                    # Express app entry point & core API endpoints
+│   ├── seed.js                      # Firestore database seeding script
 │   └── package.json
-├── docs/                        # Technical docs & Postman collections
-├── firebase.json                # Firebase Hosting, Firestore, and Storage config
-├── firestore.rules              # Cloud Firestore security rules
-└── storage.rules                # Cloud Storage security rules
+├── docs/                            # Technical documentation & Postman collections
+├── firebase.json                    # Firebase Hosting, Firestore, and Storage rules config
+├── firestore.rules                  # Cloud Firestore security rules
+└── storage.rules                    # Cloud Storage security rules
 ```
 
 ---
 
-## Data Models (Firestore)
+## REST API Reference
 
-| Collection | Document Key | Description |
-| --- | --- | --- |
-| `categories` | `{id}` | Product categories (`id`, `name`, `slug`, `imageUrl`). |
-| `products` | `{slug}` | Product catalog items (`name`, `description`, `price`, `originalPrice`, `discountPercent`, `stock`, `categoryId`, `imageUrl`, `imageUrls`). |
-| `carts` | `{uid}` | User shopping carts synced by Firebase Auth UID (`items`, `updatedAt`). |
-| `orders` | `{id}` | Customer orders (`userId`, `items`, `total`, `status`, timestamps). |
+Base URL: `https://illimite.onrender.com/api` (or `http://localhost:5000/api` locally)
+
+### Health & Authentication
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Returns server health status. |
+| `GET` | `/api/auth/session` | Auth | Verifies the caller's Firebase ID token and returns UID/email. |
+
+### Catalog
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/categories` | Public | Lists all product categories. |
+| `GET` | `/api/products` | Public | Lists all products. |
+| `GET` | `/api/products/:id` | Public | Fetches a single product by ID/slug. |
+| `POST` | `/api/products` | Admin | Creates a new product. |
+| `PATCH` | `/api/products/:id` | Admin | Updates an existing product. |
+| `DELETE` | `/api/products/:id` | Admin | Deletes a product. |
+
+### Cart (`/api/cart`)
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/cart` | Auth | Retrieves the signed-in user's cart. |
+| `PUT` | `/api/cart` | Auth | Replaces/syncs the entire cart. |
+| `POST` | `/api/cart/items` | Auth | Adds an item to the cart. |
+| `PATCH` | `/api/cart/items/:productId` | Auth | Updates an item's quantity. |
+| `DELETE` | `/api/cart/items/:productId` | Auth | Removes a specific item from the cart. |
+| `DELETE` | `/api/cart` | Auth | Clears the user's cart. |
+
+### Orders, Comments & Media
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/orders` | Auth | Lists orders belonging to the signed-in user. |
+| `GET` | `/api/orders/:id` | Auth | Fetches details for a specific order (owner or admin). |
+| `POST` | `/api/orders` | Auth | Places a new order using a Firestore transaction. |
+| `GET` | `/api/admin/orders` | Admin | Lists all customer orders sorted by creation date. |
+| `PATCH` | `/api/orders/:id/status` | Admin | Updates order status (`paid`, `shipped`, `delivered`). |
+| `POST` | `/api/comments` | Public | Submits a customer comment/message. |
+| `GET` | `/api/admin/comments` | Admin | Lists all submitted comments. |
+| `POST` | `/api/upload/product-image` | Admin | Uploads a product image (`image` field) to Cloud Storage. |
 
 ---
 
-## Frontend Routes
+## Firestore Data Schema
 
-- **Public:** `/`, `/login`, `/register`, `/products/:slug`, `/cart`, `/wishlist`
-- **Authenticated (`authGuard`):** `/profile`, `/checkout`, `/orders`, `/orders/:id`, `/orders/:id/confirmation`
-- **Admin (`authGuard` + `adminGuard`):** `/admin`
+- **`categories/{id}`:** `id`, `name`, `slug`, `imageUrl`
+- **`products/{slug}`:** `id`, `slug`, `name`, `description`, `price` (INR), `originalPrice`, `discountPercent`, `stock`, `categoryId`, `categoryName`, `imageUrl`, `imageUrls`
+- **`carts/{uid}`:** `uid`, `items` (`productId`, `qty`, `price`, etc.), `updatedAt`
+- **`orders/{id}`:** `id`, `userId`, `items`, `total`, `status` (`paid` | `shipped` | `delivered`), `createdAt`, `updatedAt`
+- **`users/{uid}`:** User profile & authorization role (`customer` | `admin`)
+- **`comments/{id}`:** Customer comments and timestamps
+
+---
+
+## Frontend Routes & Access Control
+
+| Route | Guard | Purpose |
+| --- | --- | --- |
+| `/`, `/products/:slug` | Public | Storefront catalog & product detail pages |
+| `/login`, `/register` | Public | Firebase email/password authentication |
+| `/cart`, `/wishlist` | Public | Shopping cart & saved wishlist |
+| `/profile`, `/checkout` | `authGuard` | Account profile & checkout flow |
+| `/orders`, `/orders/:id`, `/orders/:id/confirmation` | `authGuard` | Order history, tracking, and confirmation |
+| `/admin` | `authGuard` + `adminGuard` | Admin dashboard for inventory & orders |
 
 ---
 
@@ -95,7 +192,7 @@ illimite/
 
 ### Prerequisites
 - **Node.js** (v18+ recommended) and **npm**
-- A **Firebase project** with Firestore, Authentication, and Storage enabled
+- A **Firebase project** with Firestore, Authentication, and Cloud Storage enabled
 - A **Firebase Admin service account JSON** key
 
 ### 1. Clone the repository
@@ -104,45 +201,45 @@ git clone https://github.com/Anandhumv/illimite.git
 cd illimite
 ```
 
-### 2. Configure & start the backend (`illimite-server`)
+### 2. Configure & run the backend (`illimite-server`)
 ```bash
 cd illimite-server
 npm install
 ```
 
-Create a `.env` file inside `illimite-server/`:
+Create a `.env` file in `illimite-server/`:
 ```env
 PORT=5000
 SERVICE_ACCOUNT_PATH=./config/your-firebase-adminsdk-key.json
 ```
-*(Alternatively, you can provide `FIREBASE_SERVICE_ACCOUNT_JSON` as an environment variable containing the JSON string.)*
+*(Alternatively, set `FIREBASE_SERVICE_ACCOUNT_JSON` with the raw JSON string.)*
 
-Start the backend server:
+Start the backend server (and optionally seed sample data with `node seed.js`):
 ```bash
 npm start
 ```
-The API will be available at `http://localhost:5000` (health check: `GET /api/health`).
+The API runs at `http://localhost:5000`.
 
-### 3. Configure & start the frontend (`illimite-client`)
-Open a new terminal from the project root:
+### 3. Run the frontend (`illimite-client`)
+Open a second terminal from the repository root:
 ```bash
 cd illimite-client
 npm install
 npm start
 ```
-The app will be available at `http://localhost:4200`. Development builds use `src/environments/environment.development.ts` (`http://localhost:5000/api`).
+Open `http://localhost:4200` in your browser. Local development builds use `src/environments/environment.development.ts` (`http://localhost:5000/api`).
 
 ---
 
-## Deployment
+## Production Deployment
 
 ### Backend (Render)
-1. Create a **Web Service** on Render connected to this repository with **Root Directory** set to `illimite-server`.
-2. Set **Build Command** to `npm install` and **Start Command** to `npm start`.
-3. Add the `FIREBASE_SERVICE_ACCOUNT_JSON` environment variable with your Firebase Admin service account JSON.
+1. Create a **Web Service** on [Render](https://render.com) pointing to this repository with **Root Directory** set to `illimite-server`.
+2. Configure **Build Command:** `npm install` and **Start Command:** `npm start`.
+3. Add `FIREBASE_SERVICE_ACCOUNT_JSON` under **Environment Variables** with your Firebase Admin service account JSON.
 
 ### Frontend (Firebase Hosting)
-1. Ensure `apiBaseUrl` in `illimite-client/src/environments/environment.ts` points to your live backend API URL.
+1. Confirm `apiBaseUrl` in `illimite-client/src/environments/environment.ts` points to your live backend URL (`https://illimite.onrender.com/api`).
 2. Build and deploy:
    ```bash
    cd illimite-client
