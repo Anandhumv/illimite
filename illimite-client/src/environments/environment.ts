@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'http://localhost:5000/api',
+  apiBaseUrl: 'https://illimite.onrender.com/api',
   firebase: {
     apiKey: 'AIzaSyBkuwnSnT9HDbwTR6EJhZBzs4QNJLQVvRc',
     authDomain: 'illimite-ec139.firebaseapp.com',
