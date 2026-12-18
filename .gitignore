@@ -3,3 +3,9 @@ firebase-debug.log
 *-start.log
 *-start.err.log
 .firebase/
+node_modules/
+dist/
+.env
+illimite-server/.env
+illimite-server/config/*firebase-adminsdk*.json
+illimite-server/firebase-key.json
